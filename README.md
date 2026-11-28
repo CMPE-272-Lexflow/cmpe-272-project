@@ -200,6 +200,37 @@ ephemeral filesystem. Use fictional data; persistent private storage, malware
 scanning, and an HTTPS email API still need separate integration before enabling
 those features. The normal deployment profile retains its scanner requirements.
 
+Render build and startup configuration:
+
+| Render field | Value |
+| --- | --- |
+| Runtime | Python 3 |
+| Root directory | Repository root (leave blank) |
+| Build command | `sh scripts/build_render.sh` |
+| Start command | `sh scripts/start_render.sh` |
+| Health check path | `/health` |
+| Environment | `DJANGO_SETTINGS_MODULE=config.settings.render_demo`, `UV_VERSION=0.12.15`, plus the secrets/hosts/database settings above |
+
+Render reads `.python-version` to select Python 3.12; remove any conflicting
+`PYTHON_VERSION` override in the dashboard. Its native Python runtime provides uv
+when `uv.lock` is present. See Render's [Python version](https://render.com/docs/python-version)
+and [uv version](https://render.com/docs/uv-version) documentation.
+
+The build script installs the locked runtime dependencies without development
+tools, collects public assets, and fails on deployment security warnings. The
+startup script requires Render's `PORT`, applies migrations, and then replaces
+itself with a single Gunicorn worker listening on `0.0.0.0:$PORT`. Both scripts
+explicitly select the Render demo settings. Management commands and Gunicorn use
+`uv run --no-sync` so they do not reinstall development dependencies at runtime.
+
+Free web services do not support pre-deploy commands, so migrations run at startup.
+Review schema changes before deploying and back up data first; use changes
+compatible with the currently running release while Render replaces the service.
+A migration failure prevents the new worker from starting. Do not run either
+script with your normal development environment: supply a dedicated demo database
+and deployment secrets. These scripts prepare deployment; they do not create a
+Render service or publish the app.
+
 Select a settings module with `--settings=...` for management commands or
 `DJANGO_SETTINGS_MODULE` in the process environment. WSGI/ASGI entry points default to
 deployment settings. Only `manage.py` loads `.env`; deployment workers read their
