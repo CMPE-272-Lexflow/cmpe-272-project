@@ -7,8 +7,9 @@
     <h1>Documents</h1>
     <p class="mb-0 mt-2">{{ case.number }} · {{ case.title }}</p>
   </div>
-  {% if can_manage_documents %}<a class="btn btn-primary" href="{% url 'cases:document_upload' case.pk %}"><span aria-hidden="true">+</span> Upload document</a>{% endif %}
+  {% if can_manage_documents and document_uploads_enabled %}<a class="btn btn-primary" href="{% url 'cases:document_upload' case.pk %}"><span aria-hidden="true">+</span> Upload document</a>{% endif %}
 </header>
+{% if not document_uploads_enabled %}<p>Document uploads are unavailable in this demo.</p>{% endif %}
 <form method="get" class="register-sheet record-filters mb-3">
   {{ form.non_field_errors }}
   <div>{{ form.category.label_tag }} {{ form.category }} {{ form.category.errors }}</div>

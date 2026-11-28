@@ -2,6 +2,8 @@
 
 import logging
 
+from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, connection, transaction
 
 from cases.policies import Action
@@ -22,6 +24,8 @@ def lock_private_storage(*, shared=False):
 
 
 def publish_document(request, case_id, form, *, scanned_at):
+    if not settings.DOCUMENT_UPLOADS_ENABLED:
+        raise PermissionDenied("Document uploads are unavailable in this demo.")
     document = form.save(commit=False)
     upload = form.cleaned_data["file"]
     storage = document.file.storage

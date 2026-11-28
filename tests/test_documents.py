@@ -90,6 +90,39 @@ class DocumentManagementTests(SeededTestCase):
     def storage_files(self):
         return {p for p in settings.PRIVATE_MEDIA_ROOT.rglob("*") if p.is_file()}
 
+    @override_settings(DOCUMENT_UPLOADS_ENABLED=False)
+    def test_demo_blocks_upload_get_and_post_without_scanning_or_writing(self):
+        before_count = Document.objects.count()
+        before_files = self.storage_files()
+        with (
+            patch("cases.views.scan_upload") as scan,
+            patch("cases.views.publish_document") as save,
+        ):
+            for response in (
+                self.client.get(self.upload_url),
+                self.client.post(self.upload_url, self.data()),
+            ):
+                self.assertContains(
+                    response, "Document uploads are unavailable in this demo.", status_code=403
+                )
+            scan.assert_not_called()
+            save.assert_not_called()
+        self.assertEqual(Document.objects.count(), before_count)
+        self.assertEqual(self.storage_files(), before_files)
+        for url in (self.list_url, reverse("cases:detail", args=[self.case.pk])):
+            response = self.client.get(url)
+            self.assertContains(response, "Document uploads are unavailable in this demo.")
+            self.assertNotContains(response, self.upload_url)
+
+    @override_settings(DOCUMENT_UPLOADS_ENABLED=False)
+    def test_demo_blocks_service_uploads_too(self):
+        from django.core.exceptions import PermissionDenied
+
+        from documents.services import publish_document
+
+        with self.assertRaises(PermissionDenied):
+            publish_document(None, self.case.pk, None, scanned_at=None)
+
     def test_formats_preserve_identical_bytes_and_generated_unique_keys(self):
         before = self.storage_files()
         samples = [

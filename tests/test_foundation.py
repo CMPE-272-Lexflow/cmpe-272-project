@@ -118,6 +118,59 @@ class DemoCommandTests(SeededTestCase):
 
 
 class SettingsTests(SimpleTestCase):
+    def test_render_demo_security_and_no_scanner_requirement(self):
+        env = {
+            **os.environ,
+            "DJANGO_SETTINGS_MODULE": "config.settings.render_demo",
+            "DJANGO_SECRET_KEY": "configuration-test-only-key-" * 4,
+            "DJANGO_ALLOWED_HOSTS": "lexflow.onrender.com",
+            "DJANGO_CSRF_TRUSTED_ORIGINS": "https://lexflow.onrender.com",
+            "DJANGO_CLAMDSCAN_PATH": "",
+        }
+        env.pop("DJANGO_PRIVATE_MEDIA_ROOT", None)
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                """
+import django
+django.setup()
+from django.conf import settings
+from django.core.management import call_command
+from django.test import RequestFactory
+assert not settings.DEBUG
+assert not settings.ALLOW_DEMO_DATA
+assert not settings.DOCUMENT_UPLOADS_ENABLED
+assert settings.DOCUMENT_REQUIRE_SCAN
+assert not settings.DOCUMENT_CLAMDSCAN
+assert settings.SESSION_COOKIE_SECURE and settings.CSRF_COOKIE_SECURE
+assert RequestFactory().get('/', HTTP_X_FORWARDED_PROTO='https').is_secure()
+assert not RequestFactory().get('/', HTTP_X_FORWARDED_PROTO='http').is_secure()
+call_command('check', deploy=True, fail_level='WARNING')
+import tempfile
+from django.test import Client, override_settings
+from django.contrib.staticfiles.storage import staticfiles_storage
+with tempfile.TemporaryDirectory(prefix='lexflow-render-static-') as static_root:
+    with override_settings(STATIC_ROOT=static_root):
+        call_command('collectstatic', interactive=False, verbosity=0)
+        client = Client()
+        for asset in ('lexflow/firm.css', 'vendor/bootstrap/bootstrap.min.css'):
+            response = client.get(
+                staticfiles_storage.url(asset), HTTP_HOST='lexflow.onrender.com',
+                HTTP_X_FORWARDED_PROTO='https',
+            )
+            assert response.status_code == 200, (asset, response.status_code)
+            response.close()
+""",
+            ],
+            cwd=settings.BASE_DIR,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def run_settings(self, module, **overrides):
         env = {**os.environ, "DJANGO_SETTINGS_MODULE": module, **overrides}
         return subprocess.run(

@@ -180,6 +180,56 @@ through a reviewed PR, regenerate the lock, and rerun the same checks.
 | `config.settings.development` | Default for `manage.py`; local debug pages and demo seeding |
 | `config.settings.test` | PostgreSQL test database, fast hashing, isolated private files |
 | `config.settings.deployment` | Debug off, required hosts/origins/private path, secure cookies/HTTPS/HSTS, demo seeding disabled |
+| `config.settings.render_demo` | Render-only HTTPS demo, WhiteNoise static assets, uploads and demo seeding disabled; no local ClamAV required |
+
+For the free Render demo, set `DJANGO_SETTINGS_MODULE=config.settings.render_demo`
+in both build and worker environments. Supply a new strong `DJANGO_SECRET_KEY`,
+explicit `DJANGO_ALLOWED_HOSTS`, HTTPS `DJANGO_CSRF_TRUSTED_ORIGINS`, and the
+`POSTGRES_*` connection details for the dedicated hosted database (use
+`POSTGRES_SSLMODE=require`). This profile trusts Render's HTTPS proxy header and
+must only be used behind that proxy. It keeps secure cookies, HTTPS redirects, and
+the deployment HSTS settings; review subdomain HTTPS support before adding a custom
+domain. WhiteNoise serves collected
+public static files; run `collectstatic` during the build.
+
+Document upload links are replaced with an unavailable message, and direct upload
+GET/POST requests and the publishing service reject uploads. Downloads continue to
+require case access and a malware scan. The profile does not require a persistent
+private path or local ClamAV because no documents should be uploaded to Render's
+ephemeral filesystem. Use fictional data; persistent private storage, malware
+scanning, and an HTTPS email API still need separate integration before enabling
+those features. The normal deployment profile retains its scanner requirements.
+
+Render build and startup configuration:
+
+| Render field | Value |
+| --- | --- |
+| Runtime | Python 3 |
+| Root directory | Repository root (leave blank) |
+| Build command | `sh scripts/build_render.sh` |
+| Start command | `sh scripts/start_render.sh` |
+| Health check path | `/health` |
+| Environment | `DJANGO_SETTINGS_MODULE=config.settings.render_demo`, `UV_VERSION=0.12.15`, plus the secrets/hosts/database settings above |
+
+Render reads `.python-version` to select Python 3.12; remove any conflicting
+`PYTHON_VERSION` override in the dashboard. Its native Python runtime provides uv
+when `uv.lock` is present. See Render's [Python version](https://render.com/docs/python-version)
+and [uv version](https://render.com/docs/uv-version) documentation.
+
+The build script installs the locked runtime dependencies without development
+tools, collects public assets, and fails on deployment security warnings. The
+startup script requires Render's `PORT`, applies migrations, and then replaces
+itself with a single Gunicorn worker listening on `0.0.0.0:$PORT`. Both scripts
+explicitly select the Render demo settings. Management commands and Gunicorn use
+`uv run --no-sync` so they do not reinstall development dependencies at runtime.
+
+Free web services do not support pre-deploy commands, so migrations run at startup.
+Review schema changes before deploying and back up data first; use changes
+compatible with the currently running release while Render replaces the service.
+A migration failure prevents the new worker from starting. Do not run either
+script with your normal development environment: supply a dedicated demo database
+and deployment secrets. These scripts prepare deployment; they do not create a
+Render service or publish the app.
 
 Select a settings module with `--settings=...` for management commands or
 `DJANGO_SETTINGS_MODULE` in the process environment. WSGI/ASGI entry points default to
