@@ -180,6 +180,25 @@ through a reviewed PR, regenerate the lock, and rerun the same checks.
 | `config.settings.development` | Default for `manage.py`; local debug pages and demo seeding |
 | `config.settings.test` | PostgreSQL test database, fast hashing, isolated private files |
 | `config.settings.deployment` | Debug off, required hosts/origins/private path, secure cookies/HTTPS/HSTS, demo seeding disabled |
+| `config.settings.render_demo` | Render-only HTTPS demo, WhiteNoise static assets, uploads and demo seeding disabled; no local ClamAV required |
+
+For the free Render demo, set `DJANGO_SETTINGS_MODULE=config.settings.render_demo`
+in both build and worker environments. Supply a new strong `DJANGO_SECRET_KEY`,
+explicit `DJANGO_ALLOWED_HOSTS`, HTTPS `DJANGO_CSRF_TRUSTED_ORIGINS`, and the
+`POSTGRES_*` connection details for the dedicated hosted database (use
+`POSTGRES_SSLMODE=require`). This profile trusts Render's HTTPS proxy header and
+must only be used behind that proxy. It keeps secure cookies, HTTPS redirects, and
+the deployment HSTS settings; review subdomain HTTPS support before adding a custom
+domain. WhiteNoise serves collected
+public static files; run `collectstatic` during the build.
+
+Document upload links are replaced with an unavailable message, and direct upload
+GET/POST requests and the publishing service reject uploads. Downloads continue to
+require case access and a malware scan. The profile does not require a persistent
+private path or local ClamAV because no documents should be uploaded to Render's
+ephemeral filesystem. Use fictional data; persistent private storage, malware
+scanning, and an HTTPS email API still need separate integration before enabling
+those features. The normal deployment profile retains its scanner requirements.
 
 Select a settings module with `--settings=...` for management commands or
 `DJANGO_SETTINGS_MODULE` in the process environment. WSGI/ASGI entry points default to

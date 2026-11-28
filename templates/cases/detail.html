@@ -73,8 +73,9 @@
     <h2>Documents</h2>
     <p class="d-flex flex-wrap gap-3">
       <a href="{% url 'cases:documents' case.pk %}">All case documents</a>
-      {% if can_manage_documents %}<a href="{% url 'cases:document_upload' case.pk %}">Upload document</a>{% endif %}
+      {% if can_manage_documents and document_uploads_enabled %}<a href="{% url 'cases:document_upload' case.pk %}">Upload document</a>{% endif %}
     </p>
+    {% if not document_uploads_enabled %}<p>Document uploads are unavailable in this demo.</p>{% endif %}
     <ul>
       {% for document in documents %}
         <li>

@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Uploads unavailable · LexFlow{% endblock %}
+{% block content %}
+<h1>Document uploads unavailable</h1>
+<p>Document uploads are unavailable in this demo.</p>
+<a href="{% url 'cases:documents' case.pk %}">Back to documents</a>
+{% endblock %}

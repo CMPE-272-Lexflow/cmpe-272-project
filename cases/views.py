@@ -243,6 +243,7 @@ def detail(request, pk):
             "can_manage_team": editable and can_manage,
             "can_change_status": not case.is_archived and can_manage,
             "can_manage_documents": editable and case_allows(user, Action.MANAGE_DOCUMENTS, case),
+            "document_uploads_enabled": settings.DOCUMENT_UPLOADS_ENABLED,
             "can_assign": can_assign,
             "can_archive": case.status == Case.Status.CLOSED
             and not case.is_archived
@@ -724,6 +725,7 @@ def document_index(request, pk):
             and case_allows(request.user, Action.MANAGE_DOCUMENTS, case),
             "can_archive_documents": editable and can_archive_documents(request.user, case),
             "require_document_scan": settings.DOCUMENT_REQUIRE_SCAN,
+            "document_uploads_enabled": settings.DOCUMENT_UPLOADS_ENABLED,
         },
         status=200 if page is not None else 400,
     )
@@ -737,6 +739,8 @@ def document_upload(request, pk):
     if not case_allows(request.user, Action.MANAGE_DOCUMENTS, case):
         raise PermissionDenied
     require_editable(case)
+    if not settings.DOCUMENT_UPLOADS_ENABLED:
+        return render(request, "cases/uploads_disabled.html", {"case": case}, status=403)
     posting = request.method == "POST"
     form = DocumentUploadForm(request.POST if posting else None, request.FILES if posting else None)
     title = "Upload document"
