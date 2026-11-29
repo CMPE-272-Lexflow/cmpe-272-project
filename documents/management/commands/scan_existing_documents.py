@@ -6,7 +6,7 @@ from django.db import transaction
 
 from audit.models import AuditEvent
 from documents.models import Document
-from documents.scanning import ScanUnavailable, scan_path
+from documents.scanning import ScanUnavailable, scan_stored_file
 
 
 class Command(BaseCommand):
@@ -15,11 +15,11 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         clean = blocked = 0
         for document in Document.objects.filter(malware_scanned_at__isnull=True).iterator():
-            if not document.file.storage.exists(document.file.name):
-                blocked += 1
-                continue
             try:
-                scanned_at = scan_path(document.file.path)
+                if not document.file.storage.exists(document.file.name):
+                    blocked += 1
+                    continue
+                scanned_at = scan_stored_file(document.file)
             except ValidationError:
                 blocked += 1
                 continue
@@ -27,6 +27,10 @@ class Command(BaseCommand):
                 raise CommandError(
                     "ClamAV is unavailable. Unverified files remain blocked."
                 ) from exc
+            except OSError:
+                raise CommandError(
+                    "Private storage is unavailable. Files remain blocked."
+                ) from None
             with transaction.atomic():
                 updated = Document.objects.filter(
                     pk=document.pk, malware_scanned_at__isnull=True

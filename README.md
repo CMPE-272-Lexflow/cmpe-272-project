@@ -196,9 +196,14 @@ Document upload links are replaced with an unavailable message, and direct uploa
 GET/POST requests and the publishing service reject uploads. Downloads continue to
 require case access and a malware scan. The profile does not require a persistent
 private path or local ClamAV because no documents should be uploaded to Render's
-ephemeral filesystem. Use fictional data; persistent private storage, malware
-scanning still need separate integration before enabling uploads. The normal
+ephemeral filesystem. Use fictional data; persistent private storage and malware
+scanning must be configured before enabling uploads. The normal
 deployment profile retains its scanner requirements.
+
+For the private Supabase bucket and server-only S3 credentials, follow
+[Supabase storage setup](docs/document-operations.md#supabase-private-bucket-on-render).
+The backend is selected with `DJANGO_DOCUMENT_STORAGE=supabase`; uploads remain
+disabled while scanning is unavailable.
 
 Password recovery in the Render demo uses Resend's HTTPS API. In Render, set
 `RESEND_API_KEY` to a private sending API key and `DJANGO_DEFAULT_FROM_EMAIL` to
