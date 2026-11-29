@@ -778,6 +778,8 @@ def document_download(request, pk, document_pk):
         file = document.file.open("rb")
     except FileNotFoundError as exc:
         raise Http404 from exc
+    except OSError:
+        return HttpResponse("The file could not be retrieved. Try again later.", status=503)
     try:
         if request.method == "GET":
             audit_change(request, "document.download", document)

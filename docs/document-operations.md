@@ -7,6 +7,67 @@ the previous one when appropriate. Authorized users find archives through the
 
 ## Hosted scanning and storage
 
+### Supabase private bucket on Render
+
+The Render demo supports the private `lexflow-documents` bucket through Supabase's
+S3-compatible API. Keep **Public** off. Do not add public read/list policies. Django
+continues to authorize each download; the backend does not return public or signed
+object URLs. Static assets continue to use WhiteNoise.
+
+In Supabase, open Storage's **S3 configuration** and copy the endpoint and region.
+Generate a dedicated pair of S3 access keys there. These are not the database
+password, project publishable key, or Resend key. Set these environment variables
+in Render:
+
+```text
+DJANGO_DOCUMENT_STORAGE=supabase
+SUPABASE_STORAGE_BUCKET=lexflow-documents
+SUPABASE_S3_ENDPOINT_URL=https://YOUR_PROJECT_REF.storage.supabase.co/storage/v1/s3
+SUPABASE_S3_REGION=REGION_FROM_SUPABASE
+SUPABASE_S3_ACCESS_KEY_ID=YOUR_S3_ACCESS_KEY_ID
+SUPABASE_S3_SECRET_ACCESS_KEY=YOUR_S3_SECRET_ACCESS_KEY
+```
+
+Copy the exact endpoint shown by Supabase; it may use the project's main hostname
+instead of the direct storage hostname. Never commit the keys or put them in a
+template, browser, or screenshot. Supabase S3 keys bypass RLS and have access across
+the project's buckets, so they belong only in the server's secret environment.
+See [Supabase S3 authentication](https://supabase.com/docs/guides/storage/s3/authentication).
+
+After pushing and redeploying, an operator can run the read-only connection check
+locally with the same storage variables and the required Django/database settings:
+
+```sh
+uv run python manage.py check_private_storage --settings=config.settings.render_demo
+```
+
+This checks reachability, not bucket privacy or write permission. It does not
+modify files. The storage setting is an explicit opt-in: absent it, the demo
+keeps its original filesystem backend. Once selected, missing configuration fails
+instead of silently falling back to ephemeral local storage.
+
+**Uploads remain disabled in the Render demo.** This integration supplies persistent
+storage, not an antivirus service. Do not enable uploads or clear the scan
+requirement until the scanning integration is ready. Existing-object scans now
+stage either local or remote files in private temporary files, but still require a
+local ClamAV scanner. Orphan cleanup uses remote object timestamps and paginated
+listings when Supabase is selected; run the report before using `--delete`.
+
+Switching backends does not migrate old files. The current demo has no uploaded
+documents. For an installation with existing documents, copy bytes under their
+original database storage keys to the private bucket, verify sizes and hashes,
+and test authorized and denied downloads before switching. Use a maintenance
+window so no writes occur during that copy.
+
+The backup command already reads file streams through Django's storage API and
+therefore supports remote documents. For a recovery drill, restore the matching
+dump and files to the isolated local filesystem setup described below. A live
+Supabase restore additionally requires uploading those files under the same keys
+to an empty private recovery bucket and selecting that bucket in the isolated app;
+never restore over the live bucket without a reviewed recovery procedure.
+
+### Local filesystem and scanner
+
 - Set `DJANGO_PRIVATE_MEDIA_ROOT` to a persistent directory writable only by the
   application account. Serve only `STATIC_ROOT` through the web server. Use the host's
   private temporary storage for Django's staged uploads. Limit multipart requests
