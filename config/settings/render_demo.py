@@ -6,6 +6,12 @@ from .deployment_security import *
 # behind Render's proxy, not on a directly exposed application server.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# Render Free blocks standard SMTP ports. Missing credentials fail only when a
+# send is attempted so builds and non-email management commands still work.
+EMAIL_BACKEND = "accounts.email_backend.ResendEmailBackend"
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "onboarding@resend.dev")
+
 MIDDLEWARE = MIDDLEWARE.copy()
 MIDDLEWARE.insert(
     MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
