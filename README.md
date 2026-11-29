@@ -197,8 +197,29 @@ GET/POST requests and the publishing service reject uploads. Downloads continue 
 require case access and a malware scan. The profile does not require a persistent
 private path or local ClamAV because no documents should be uploaded to Render's
 ephemeral filesystem. Use fictional data; persistent private storage, malware
-scanning, and an HTTPS email API still need separate integration before enabling
-those features. The normal deployment profile retains its scanner requirements.
+scanning still need separate integration before enabling uploads. The normal
+deployment profile retains its scanner requirements.
+
+Password recovery in the Render demo uses Resend's HTTPS API. In Render, set
+`RESEND_API_KEY` to a private sending API key and `DJANGO_DEFAULT_FROM_EMAIL` to
+`onboarding@resend.dev` for a test, or an address on your verified domain. The
+shared test sender delivers only to the email address on your Resend account;
+verify a domain before sending to other recipients. See the [Resend API](https://resend.com/docs/api-reference/emails/send-email)
+and [sender restrictions](https://resend.com/docs/api-reference/errors).
+Do not commit the key or put it into templates. Existing SMTP variables do not
+control this backend. Local development still writes emails to `.dev-email/` and
+tests use an in-memory backend unless they explicitly test the API integration.
+
+After pushing and redeploying, create a separate active LexFlow account with your
+real inbox address, sign out, and request a reset from **Forgot your password?**.
+Addresses ending in `@example.test` cannot receive email. Verify that the message
+contains an HTTPS link to your Render hostname, set a new password, sign in, and
+confirm the link cannot be reused. Links expire after 30 minutes. No account's
+email is rewritten or redirected by the backend. Requests have a 10-second timeout
+and no automatic retries. API keys and reset-email contents are never logged;
+provider failures log a sanitized error while the public reset response stays
+generic. A successful reset-request page alone does not prove email delivery;
+check Resend's delivery status and the recipient's inbox/spam folder.
 
 Render build and startup configuration:
 
