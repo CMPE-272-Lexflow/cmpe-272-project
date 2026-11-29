@@ -57,6 +57,17 @@ class RecoveryTests(TransactionTestCase):
             call_command("backup_lexflow", root, stdout=StringIO())
             (backup,) = root.glob("lexflow-*")
             self.assertEqual((backup / "database.dump").stat().st_mode & 0o777, 0o600)
+            manifest = json.loads((backup / "manifest.json").read_text())
+            self.assertEqual(manifest["format_version"], 1)
+            self.assertEqual((backup / "manifest.json").stat().st_mode & 0o777, 0o600)
+            self.assertEqual(set(manifest["documents"]), set(expected))
+            for name in ("database.dump", "documents.tar"):
+                with (backup / name).open("rb") as source:
+                    self.assertEqual(
+                        hashlib.file_digest(source, "sha256").hexdigest(), manifest["files"][name]
+                    )
+            for key, digest in expected.items():
+                self.assertEqual(manifest["documents"][key]["sha256"], digest)
             media = root / "restored-media"
             media.mkdir(mode=0o700)
             with tarfile.open(backup / "documents.tar") as archive:
