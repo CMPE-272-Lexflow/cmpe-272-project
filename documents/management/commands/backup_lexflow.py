@@ -1,5 +1,7 @@
 """Back up the database and its referenced files from the same snapshot."""
 
+import hashlib
+import json
 import os
 import subprocess
 import tarfile
@@ -18,7 +20,7 @@ from documents.models import Document
 from documents.services import lock_private_storage
 
 
-def dump_database(snapshot, path):
+def dump_database(snapshot, path, *, schema=None):
     config = connection.settings_dict
     env = {
         **os.environ,
@@ -37,6 +39,9 @@ def dump_database(snapshot, path):
             "pg_dump",
             "--no-password",
             "--format=custom",
+            "--no-owner",
+            "--no-privileges",
+            *(["--schema", schema] if schema else []),
             "--snapshot",
             snapshot,
             "--file",
@@ -68,6 +73,11 @@ def archive_files(path):
     path.chmod(0o600)
 
 
+def file_sha256(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
 class Command(BaseCommand):
     help = (
         "Write a private PostgreSQL dump and its referenced document files to one backup directory."
@@ -75,6 +85,9 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("destination", type=Path, help="Existing private backup directory.")
+        parser.add_argument(
+            "--schema", help="Optional application schema (use public for Supabase)."
+        )
 
     def handle(self, *args, destination, **options):
         parent = destination.resolve()
@@ -94,8 +107,37 @@ class Command(BaseCommand):
                         cursor.execute("SELECT pg_export_snapshot()")
                         snapshot = cursor.fetchone()[0]
                     lock_private_storage(shared=True)
-                    dump_database(snapshot, staging / "database.dump")
+                    dump_database(snapshot, staging / "database.dump", schema=options.get("schema"))
                     archive_files(staging / "documents.tar")
+                    manifest = {
+                        "format_version": 1,
+                        "created_at": timezone.now().isoformat(),
+                        "schema": options.get("schema"),
+                        "database_server_version": connection.pg_version,
+                        "files": {
+                            name: file_sha256(staging / name)
+                            for name in ("database.dump", "documents.tar")
+                        },
+                        "tables": {},
+                        "documents": {},
+                    }
+                    # Counts come from the same snapshot, including migrations.
+                    with connection.cursor() as cursor:
+                        for table in connection.introspection.table_names(cursor):
+                            cursor.execute(
+                                f"SELECT COUNT(*) FROM {connection.ops.quote_name(table)}"
+                            )
+                            manifest["tables"][table] = cursor.fetchone()[0]
+                    with tarfile.open(staging / "documents.tar") as archive:
+                        for member in archive:
+                            with archive.extractfile(member) as source:
+                                manifest["documents"][member.name] = {
+                                    "size": member.size,
+                                    "sha256": hashlib.file_digest(source, "sha256").hexdigest(),
+                                }
+                    path = staging / "manifest.json"
+                    path.write_text(json.dumps(manifest, indent=2) + "\n")
+                    path.chmod(0o600)
                 staging.rename(target)
         except (OSError, subprocess.SubprocessError) as exc:
             raise CommandError(

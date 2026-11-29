@@ -11,5 +11,6 @@ private-media/
 .dev-email/
 staticfiles/
 test-results/
+backups/
 .DS_Store
 .vscode/

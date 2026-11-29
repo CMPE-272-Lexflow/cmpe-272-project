@@ -103,7 +103,8 @@ destination, ideally on encrypted storage with access limited to backup operator
 uv run python manage.py backup_lexflow /path/to/private/backups
 ```
 
-Each completed backup directory contains `database.dump` and `documents.tar`.
+Each completed backup directory contains `database.dump`, `documents.tar`, and
+`manifest.json` with table counts and SHA-256 checksums.
 The command obtains both from the same PostgreSQL snapshot and checks that each
 referenced file exists at the recorded size. Keep both files together. Schedule the
 command using your deployment's backup scheduler and test restoration before relying
@@ -128,3 +129,8 @@ and checks authorized/unauthorized active and archived downloads. The recovery
 database is dropped in `finally`; the development database and files are not
 restored over. See [test results](test-results.md) for the latest evidence and
 production recovery limitations.
+
+For private hosted credential prompts and an isolated verification command, see
+the [sharing and updates runbook](sharing-and-updates.md). Hosted Supabase exports
+use `--schema public` to back up the application's schema separately from managed
+platform schemas. Keep the database dump, document archive, and manifest together.

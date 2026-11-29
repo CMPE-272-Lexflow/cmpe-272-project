@@ -295,6 +295,11 @@ header trust, certificates, database TLS, database/file backups and restore veri
 must be configured for that host. This step prepares settings; it does not deploy a site.
 See [deployment responsibilities](docs/architecture.md#deployment-boundary).
 
+Before sharing a demo or changing the schema, follow the
+[sharing, backup, restore, and post-deployment checklist](docs/sharing-and-updates.md).
+It includes private credential prompts for a hosted export, an isolated restore
+verifier, and a public deployment liveness check.
+
 ## Collaboration and troubleshooting
 
 GitHub Actions runs the shared check script against PostgreSQL for pushes and pull
