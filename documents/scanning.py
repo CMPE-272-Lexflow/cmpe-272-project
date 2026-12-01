@@ -1,9 +1,11 @@
-"""Submit private staged files to the configured local ClamAV daemon."""
+"""Submit private staged files to the configured malware scanner."""
 
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
+import requests
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -13,7 +15,34 @@ class ScanUnavailable(Exception):
     pass
 
 
+def scan_cloudmersive(path):
+    with Path(path).open("rb") as source:
+        content = source.read(3_500_001)
+    if len(content) > 3_500_000:
+        raise ValidationError("Choose a file no larger than 3.5 MB.")
+    try:
+        response = requests.post(
+            "https://api.cloudmersive.com/virus/scan/file",
+            headers={"Apikey": settings.CLOUDMERSIVE_API_KEY, "Accept": "application/json"},
+            files={"inputFile": ("document", content, "application/octet-stream")},
+            timeout=(5, 20),
+            allow_redirects=False,
+        )
+        if response.status_code != 200:
+            raise ScanUnavailable
+        result = response.json()
+    except (requests.RequestException, ValueError) as exc:
+        raise ScanUnavailable from exc
+    if not isinstance(result, dict) or type(result.get("CleanResult")) is not bool:
+        raise ScanUnavailable
+    if not result["CleanResult"]:
+        raise ValidationError("The file did not pass the malware scan.")
+    return timezone.now()
+
+
 def scan_path(path):
+    if settings.CLOUDMERSIVE_API_KEY:
+        return scan_cloudmersive(path)
     if not settings.DOCUMENT_CLAMDSCAN:
         raise ScanUnavailable
     try:
