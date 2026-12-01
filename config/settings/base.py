@@ -118,6 +118,7 @@ FILE_UPLOAD_HANDLERS = ["documents.uploads.DocumentUploadHandler"]
 DATA_UPLOAD_MAX_NUMBER_FILES = 1
 DOCUMENT_CLAMDSCAN = os.environ.get("DJANGO_CLAMDSCAN_PATH", "")
 DOCUMENT_REQUIRE_SCAN = False
+CLOUDMERSIVE_API_KEY = ""
 DOCUMENT_UPLOADS_ENABLED = True
 # No public MEDIA_URL and no URL pattern serving these files.
 STORAGES = {

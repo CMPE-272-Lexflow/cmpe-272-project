@@ -1,4 +1,4 @@
-"""Render-only demo: HTTPS and static assets, with document uploads disabled."""
+"""Render-only demo: HTTPS and static assets, with optional scanned uploads."""
 
 from .deployment_security import *
 
@@ -41,10 +41,8 @@ if DOCUMENT_STORAGE == "supabase":
 elif DOCUMENT_STORAGE != "filesystem":
     raise ImproperlyConfigured("DJANGO_DOCUMENT_STORAGE must be filesystem or supabase.")
 
-# Render Free has no persistent disk or local scanner. Uploads must remain blocked
-# until private object storage and scanning are available. Keep the download scan
-# requirement so importing an unscanned record cannot expose it through this demo.
-DOCUMENT_UPLOADS_ENABLED = False
+CLOUDMERSIVE_API_KEY = os.environ.get("CLOUDMERSIVE_API_KEY", "").strip()
+DOCUMENT_UPLOADS_ENABLED = DOCUMENT_STORAGE == "supabase" and bool(CLOUDMERSIVE_API_KEY)
 DOCUMENT_REQUIRE_SCAN = True
 DOCUMENT_CLAMDSCAN = ""
 ALLOW_DEMO_DATA = False

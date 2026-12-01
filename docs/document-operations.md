@@ -46,11 +46,10 @@ modify files. The storage setting is an explicit opt-in: absent it, the demo
 keeps its original filesystem backend. Once selected, missing configuration fails
 instead of silently falling back to ephemeral local storage.
 
-**Uploads remain disabled in the Render demo.** This integration supplies persistent
-storage, not an antivirus service. Do not enable uploads or clear the scan
-requirement until the scanning integration is ready. Existing-object scans now
-stage either local or remote files in private temporary files, but still require a
-local ClamAV scanner. Orphan cleanup uses remote object timestamps and paginated
+Set `CLOUDMERSIVE_API_KEY` in Render alongside the Supabase settings to enable uploads.
+Render sends each validated file (up to 3.5 MB) to Cloudmersive and publishes it only
+after a clean result. Scanner errors, including quota exhaustion, reject the upload.
+Removing the key disables new uploads. Orphan cleanup uses remote object timestamps and paginated
 listings when Supabase is selected; run the report before using `--delete`.
 
 Switching backends does not migrate old files. The current demo has no uploaded

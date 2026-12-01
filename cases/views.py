@@ -747,7 +747,14 @@ def document_upload(request, pk):
     context = {
         "case_record": case,
         "document_list_url": True,
-        "description": "PDF, DOCX, UTF-8 TXT, JPG, or PNG. Maximum 10 MiB.",
+        "description": (
+            "PDF, DOCX, UTF-8 TXT, JPG, or PNG. "
+            + (
+                "Maximum 3.5 MB. Cloudmersive scans each file before storage."
+                if settings.CLOUDMERSIVE_API_KEY
+                else "Maximum 10 MiB."
+            )
+        ),
     }
     if not posting:
         return form_response(request, form, title, **context)

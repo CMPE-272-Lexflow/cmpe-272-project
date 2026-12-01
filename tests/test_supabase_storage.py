@@ -47,7 +47,7 @@ def stub_download(stubber, key, data):
 
 
 class SupabaseStorageTests(SimpleTestCase):
-    def test_render_configuration_selects_private_storage_without_enabling_uploads(self):
+    def test_render_configuration_requires_scanner_key_to_enable_uploads(self):
         env = {
             **os.environ,
             "DJANGO_SETTINGS_MODULE": "config.settings.render_demo",
@@ -55,6 +55,7 @@ class SupabaseStorageTests(SimpleTestCase):
             "DJANGO_ALLOWED_HOSTS": "lexflow.onrender.com",
             "DJANGO_CSRF_TRUSTED_ORIGINS": "https://lexflow.onrender.com",
             "DJANGO_DOCUMENT_STORAGE": "supabase",
+            "CLOUDMERSIVE_API_KEY": "",
             "SUPABASE_S3_ENDPOINT_URL": OPTIONS["endpoint_url"],
             "SUPABASE_S3_REGION": OPTIONS["region_name"],
             "SUPABASE_STORAGE_BUCKET": OPTIONS["bucket_name"],
@@ -69,11 +70,16 @@ from django.core.files.storage import default_storage
 from django.core.management import call_command
 from documents.supabase_storage import PrivateSupabaseStorage
 assert isinstance(default_storage, PrivateSupabaseStorage)
-assert not settings.DOCUMENT_UPLOADS_ENABLED
+assert settings.DOCUMENT_UPLOADS_ENABLED == bool(settings.CLOUDMERSIVE_API_KEY)
 assert settings.DOCUMENT_REQUIRE_SCAN
 assert 'whitenoise' in settings.STORAGES['staticfiles']['BACKEND']
 call_command('check', deploy=True, fail_level='WARNING')
 """
+        result = subprocess.run(
+            [sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=30
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        env["CLOUDMERSIVE_API_KEY"] = "test-key"
         result = subprocess.run(
             [sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=30
         )

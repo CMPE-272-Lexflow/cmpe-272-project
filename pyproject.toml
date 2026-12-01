@@ -8,6 +8,7 @@ dependencies = [
   "psycopg[binary]==3.3.8",
   "python-dotenv==1.2.4",
   "gunicorn==23.0.0; sys_platform != 'win32'",
+  "requests>=2.32,<3",
   "pillow>=12.3",
   "pypdf>=6.21.1",
   "defusedxml>=0.7.1",

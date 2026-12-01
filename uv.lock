@@ -242,6 +242,7 @@ dependencies = [
     { name = "psycopg", extra = ["binary"] },
     { name = "pypdf" },
     { name = "python-dotenv" },
+    { name = "requests" },
     { name = "whitenoise" },
 ]
 
@@ -263,6 +264,7 @@ requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.8" },
     { name = "pypdf", specifier = ">=6.21.1" },
     { name = "python-dotenv", specifier = "==1.2.4" },
+    { name = "requests", specifier = ">=2.32,<3" },
     { name = "whitenoise", specifier = "==6.12.0" },
 ]
 
