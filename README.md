@@ -63,3 +63,7 @@ The case closes after the task is done and the deadline is cancelled. After Staf
 ![Page unavailable after a former case member opens a copied private download link](docs/screenshots/access-revoked.png)
 
 </details>
+
+## Credits
+
+Landing page illustrations by Notionly.
