@@ -91,7 +91,10 @@
 </section>
 <footer class="landing-footer">
   <a class="firm-brand" href="{% url 'home' %}"><img class="firm-logo" src="{% static 'lexflow/images/lexflow-mark.svg' %}" width="36" height="36" alt=""><span>LexFlow</span></a>
-  <p>Cases connected. Work in order.</p>
+  <div>
+    <p>Cases connected. Work in order.</p>
+    <p>Illustrations by Mary Amato on <a href="https://www.notioly.com/">Notioly</a>.</p>
+  </div>
   <a href="{% url 'accounts:login' %}">Sign in</a>
 </footer>
 {% endblock %}
